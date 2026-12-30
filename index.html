@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#157A9E">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="عكرمة">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>إدارة مطعم عكرمة | EKRIMAH</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .pin-row { display: flex; gap: 8px; }
+        .pin-row button { width: auto; min-width: 78px; }
+        .tx-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 0;
+            border-bottom: 1px solid #E2E8F0;
+        }
+        .tx-item:last-child { border-bottom: 0; }
+        .tx-del {
+            width: auto;
+            min-height: 32px;
+            padding: 4px 10px;
+            font-size: 12px;
+            background: #D9534F;
+            flex-shrink: 0;
+        }
+        .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .lock-btn, .undo-btn, .copy-btn, .sim-btn {
+            width: auto;
+            min-height: 36px;
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+        .lock-btn { background: #2B2E31; }
+        .undo-btn { background: #6C757D; margin-top: 8px; }
+        .copy-btn { background: #157A9E; margin-top: 12px; }
+        .sim-btn { background: #0F766E; margin-top: 12px; }
+        .ai-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .auto-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        .feed-box {
+            margin-top: 12px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 13px;
+        }
+        .feed-box h4 { margin: 0 0 6px; font-size: 14px; }
+        .feed-item { padding: 4px 0; border-bottom: 1px dashed #E2E8F0; }
+        .feed-item:last-child { border-bottom: 0; }
+        .security-note {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #6C757D;
+            background: #F8FAFC;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid #E2E8F0;
+        }
+        .demo-tag {
+            display: inline-block;
+            background: #FEF3C7;
+            color: #92400E;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="lock-screen" id="lockScreen">
+        <div class="lock-card">
+            <span class="demo-tag">نسخة عرض للعميل (Demo)</span>
+            <h2>مطعم عكرمة | EKRIMAH</h2>
+            <p>أدخل رمز الدخول التجريبي للعرض<br>(الرمز التجريبي: <strong>1234</strong>)</p>
+            <div class="field pin-row">
+                <input type="password" id="pinInput" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="أدخل الرمز هنا" onkeydown="if(event.key==='Enter') unlockApp()">
+                <button type="button" class="secondary" id="togglePinBtn" onclick="togglePin()">إظهار</button>
+            </div>
+            <div class="pin-row">
+                <button type="button" id="unlockBtn" onclick="unlockApp()">دخول آمن</button>
+                <button type="button" class="danger-btn" style="margin-top:0;" onclick="clearPin()">مسح</button>
+            </div>
+            <p class="note" id="pinError" style="color:#D9534F;"></p>
+        </div>
+    </div>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <h1>عكرمة</h1>
+            <span>EKRIMAH</span>
+        </div>
+        <nav class="menu">
+            <a href="#top" class="active">📊 لوحة التحكم</a>
+            <a href="#ai-section">🤖 المساعد الذكي (AI)</a>
+            <a href="#owner">📱 بيانات صاحب المحل</a>
+            <a href="#entry">💰 تسجيل حركة اليوم</a>
+        </nav>
+    </aside>
+
+    <main class="main" id="top">
+        <header>
+            <h2>لوحة فرع مطعم عكرمة</h2>
+            <div class="top-actions">
+                <div class="ai-badge" id="syncStatus">⚡ وضع آلي جاهز</div>
+                <button type="button" class="lock-btn" onclick="lockApp()">🔒 قفل / رجوع</button>
+            </div>
+        </header>
+
+        <section class="grid-4">
+            <div class="card"><p>إجمالي المبيعات والتحويلات</p><h3 id="salesTotal">0.00 ر.س</h3></div>
+            <div class="card warn"><p>المصاريف والموردين</p><h3 id="expenseTotal">0.00 ر.س</h3></div>
+            <div class="card"><p>صافي التوصيل (بعد عمولة)</p><h3 id="deliveryNet">0.00 ر.س</h3></div>
+            <div class="card ok" id="profitCard"><p>الصافي التقديري</p><h3 id="netProfit">0.00 ر.س</h3></div>
+        </section>
+
+        <section class="panel" style="margin-top:14px;">
+            <strong>توزيع اليوم بنظرة واحدة</strong>
+            <div class="bar-track">
+                <div class="bar-sales" id="barSales" style="width:0%"></div>
+                <div class="bar-fee" id="barFee" style="width:0%"></div>
+                <div class="bar-exp" id="barExp" style="width:0%"></div>
+            </div>
+            <div class="legend">
+                <span><i style="background:#157a9e"></i>صافي الدخل</span>
+                <span><i style="background:#f59e0b"></i>عمولات التوصيل</span>
+                <span><i style="background:#ef4444"></i>المصاريف</span>
+            </div>
+        </section>
+
+        <section class="grid-2">
+            <div class="panel" id="owner">
+                <h3>بيانات التواصل لصاحب المحل</h3>
+                <div class="field">
+                    <label for="ownerPhone">رقم الجوال (واتساب / تنبيهات عاجلة)</label>
+                    <input type="tel" id="ownerPhone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="05xxxxxxxx">
+                </div>
+                <div class="field">
+                    <label for="ownerEmail">البريد الإلكتروني (تقارير يومية/أسبوعية)</label>
+                    <input type="email" id="ownerEmail" inputmode="email" autocomplete="email" maxlength="120" placeholder="owner@ekrimah.com">
+                </div>
+                <button type="button" class="secondary" onclick="saveOwner()">حفظ بيانات التواصل</button>
+                <p class="note" id="ownerStatus">لم يُحفظ رقم أو بريد بعد.</p>
+                <p class="security-note">تنبيه معماري: هذه النسخة مخصصة للعرض فقط ولا تخزّن بطاقات بنكية أو كلمات مرور. عند التحويل للإنتاج يتم نقل الدخول والبيانات إلى خادم ومصادقة حقيقية.</p>
+            </div>
+
+            <div class="panel" id="entry">
+                <h3>تسجيل حركة يومية</h3>
+                <div class="field">
+                    <label for="txType">النوع</label>
+                    <select id="txType">
+                        <option value="sale">مبيعات / تحويل وارد (كاش أو شبكة)</option>
+                        <option value="delivery">تطبيق توصيل (يُخصم منه العمولة)</option>
+                        <option value="expense">مصروف / مورد (بيبسي، بقوليات، دبات...)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="txAmount">المبلغ (ر.س)</label>
+                    <input type="number" id="txAmount" inputmode="decimal" step="0.01" min="0.01" max="10000000" placeholder="مثال: 450">
+                </div>
+                <div class="field">
+                    <label for="txFee">نسبة عمولة التوصيل % (لتطبيقات التوصيل فقط)</label>
+                    <input type="number" id="txFee" inputmode="decimal" value="20" step="0.1" min="0" max="100">
+                </div>
+                <div class="field">
+                    <label for="txNote">الوصف / اسم المورد</label>
+                    <input type="text" id="txNote" maxlength="80" placeholder="مثال: مورد بيبسي أو تحويل شبكة">
+                </div>
+                <button type="button" onclick="addTx()">إضافة وحساب الصافي</button>
+                <button type="button" class="danger-btn" onclick="resetToday()">تصفير سجل اليوم</button>
+                <button type="button" class="undo-btn" id="undoBtn" style="display:none;" onclick="undoDelete()">↩️ تراجع عن آخر حذف</button>
+                <div class="log" id="txLog">لا توجد حركات مسجلة اليوم.</div>
+            </div>
+        </section>
+
+        <section class="ai-box" id="ai-section">
+            <h3>🤖 المساعد الذكي (تحليل مالي وملخصات وتنبيهات)</h3>
+            <p class="note">يراقب تغيّر الحركات تلقائياً (مع منع التكرار)، ويرسل أرقام اليوم فقط إلى <code>/api/ai-summary</code> (Gemini عبر الخادم).</p>
+
+            <label class="auto-row">
+                <input type="checkbox" id="autoAiToggle" checked onchange="toggleAutoAI()">
+                <span>تحديث تلقائي ذكي بعد كل حركة (تأخير 3 ثوانٍ)</span>
+            </label>
+
+            <div class="ai-actions">
+                <button type="button" id="aiBtn" style="margin-top:12px;" onclick="generateAISummary(true)">توليد ملخص اليوم الذكي</button>
+                <button type="button" class="copy-btn" id="copyAiBtn" onclick="copyAISummary()">📋 نسخ الملخص</button>
+                <button type="button" class="sim-btn" onclick="loadDemoScenario()">🎭 محاكاة يوم كامل</button>
+            </div>
+
+            <div class="ai-output" id="aiOutput">اضغط على الزر أعلاه أو أضف حركة ليبدأ التحليل.</div>
+
+            <div class="feed-box">
+                <h4>📡 آخر المستجدات والتنبيهات</h4>
+                <div id="activityFeed">لا توجد مستجدات بعد.</div>
+            </div>
+        </section>
+    </main>
+
+    <nav class="mobile-nav" aria-label="التنقل السريع">
+        <a href="#top">📊 الرئيسية</a>
+        <a href="#ai-section">🤖 المساعد</a>
+        <a href="#entry">💰 تسجيل</a>
+    </nav>
+
+    <div class="toast" id="toastBox"></div>
+
+    <script>
+        const AI_ENDPOINT = '/api/ai-summary';
+        const DEMO_PIN = '1234';
+        const STORAGE_ITEMS = 'ekrimah_demo_items_v1';
+        const STORAGE_OWNER = 'ekrimah_demo_owner_v1';
+        const STORAGE_FEED = 'ekrimah_demo_feed_v1';
+        const STORAGE_LAST_AI = 'ekrimah_demo_last_ai_v1';
+
+        let failedAttempts = 0;
+        let lockUntil = 0;
+        let lastDeleted = null;
+        let autoAiTimer = null;
+        let autoAiEnabled = true;
+        let lastAnalyzedFingerprint = '';
+        let toastTimer = null;
+
+        function showToast(message) {
+            const toast = document.getElementById('toastBox');
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2400);
+        }
+
+        function readJSON(key, fallback) {
+            try {
+                const raw = sessionStorage.getItem(key) || localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch {
+                return fallback;
+            }
+        }
+
+        function writeJSON(key, value) {
+            try {
+                const serialized = JSON.stringify(value);
+                sessionStorage.setItem(key, serialized);
+                localStorage.setItem(key, serialized);
+            } catch {}
+        }
+
+        let items = readJSON(STORAGE_ITEMS, []);
+        if (!Array.isArray(items)) items = [];
+
+        let feed = readJSON(STORAGE_FEED, []);
+        if (!Array.isArray(feed)) feed = [];
+
+        function nowTime() {
+            return new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function pushFeed(message) {
+            feed.unshift(`${nowTime()} — ${message}`);
+            feed = feed.slice(0, 6);
+            writeJSON(STORAGE_FEED, feed);
+            renderFeed();
+        }
+
+        function renderFeed() {
+            const el = document.getElementById('activityFeed');
+            if (!feed.length) {
+                el.textContent = 'لا توجد مستجدات بعد.';
+                return;
+            }
+            el.innerHTML = feed.map(f => `<div class="feed-item">• ${f.replace(/[<>]/g, '')}</div>`).join('');
+        }
+
+        function togglePin() {
+            const input = document.getElementById('pinInput');
+            const btn = document.getElementById('togglePinBtn');
+            const hidden = input.type === 'password';
+            input.type = hidden ? 'text' : 'password';
+            btn.textContent = hidden ? 'إخفاء' : 'إظهار';
+        }
+
+        function clearPin() {
+            const input = document.getElementById('pinInput');
+            input.value = '';
+            document.getElementById('pinError').textContent = '';
+            input.focus();
+        }
+
+        async function unlockApp() {
+            const now = Date.now();
+            const errEl = document.getElementById('pinError');
+            if (now < lockUntil) {
+                const secs = Math.ceil((lockUntil - now) / 1000);
+                errEl.textContent = `محاولات كثيرة. انتظر ${secs} ثانية ثم أعد المحاولة.`;
+                return;
+            }
+
+            const input = document.getElementById('pinInput');
+            const pin = input.value.trim();
+
+            if (pin === DEMO_PIN) {
+                failedAttempts = 0;
+                lockUntil = 0;
+                document.getElementById('lockScreen').style.display = 'none';
+                errEl.textContent = '';
+                pushFeed('تم تسجيل الدخول إلى لوحة عكرمة.');
+                showToast('أهلاً بك في لوحة عكرمة');
+            } else {
+                failedAttempts += 1;
+                if (failedAttempts >= 4) {
+                    lockUntil = Date.now() + 15000;
+                    errEl.textContent = 'تم إيقاف المحاولات مؤقتاً لمدة 15 ثانية.';
+                } else {
+                    errEl.textContent = 'الرمز غير صحيح، اضغط مسح وجرّب 1234.';
+                }
+                input.select();
+            }
+        }
+
+        function lockApp() {
+            const input = document.getElementById('pinInput');
+            input.value = '';
+            input.type = 'password';
+            document.getElementById('togglePinBtn').textContent = 'إظهار';
+            document.getElementById('pinError').textContent = '';
+            document.getElementById('lockScreen').style.display = 'flex';
+        }
+
+        function sanitizeContact(phone, email) {
+            const cleanPhone = phone.replace(/[^\d+\s-]/g, '').slice(0, 20);
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            const cleanEmail = emailRegex.test(email) ? email.slice(0, 120) : '';
+            return { cleanPhone, cleanEmail, validEmail: !email || Boolean(cleanEmail) };
+        }
+
+        function saveOwner() {
+            const rawPhone = document.getElementById('ownerPhone').value.trim();
+            const rawEmail = document.getElementById('ownerEmail').value.trim();
+            const { cleanPhone, cleanEmail, validEmail } = sanitizeContact(rawPhone, rawEmail);
+
+            if (!validEmail) {
+                document.getElementById('ownerStatus').textContent = 'صيغة البريد الإلكتروني غير صحيحة.';
+                showToast('تحقق من صيغة البريد الإلكتروني');
+                return;
+            }
+
+            writeJSON(STORAGE_OWNER, { phone: cleanPhone, email: cleanEmail });
+            document.getElementById('ownerPhone').value = cleanPhone;
+            document.getElementById('ownerEmail').value = cleanEmail;
+            document.getElementById('ownerStatus').textContent =
+                `تم الحفظ: ${cleanPhone || 'بدون جوال'} | ${cleanEmail || 'بدون بريد'}`;
+            pushFeed('تم تحديث بيانات التواصل لصاحب المحل.');
+            showToast('تم حفظ بيانات التواصل');
+        }
+
+        function calcTotals() {
+            let sales = 0, expenses = 0, deliveryNet = 0, deliveryFeeLost = 0;
+            for (const item of items) {
+                const val = Number(item.net) || 0;
+                if (item.type === 'sale') sales += val;
+                else if (item.type === 'delivery') {
+                    deliveryNet += val;
+                    deliveryFeeLost += Number(item.feeLost) || 0;
+                }
+                else if (item.type === 'expense') expenses += val;
+            }
+            return {
+                sales,
+                expenses,
+                deliveryNet,
+                deliveryFeeLost,
+                profit: (sales + deliveryNet) - expenses
+            };
+        }
+
+        function fingerprintTotals(t) {
+            return `${t.sales.toFixed(2)}|${t.deliveryNet.toFixed(2)}|${t.deliveryFeeLost.toFixed(2)}|${t.expenses.toFixed(2)}|${items.length}`;
+        }
+
+        function renderDistributionBar(t) {
+            const income = Math.max(t.sales + t.deliveryNet, 0);
+            const fees = Math.max(t.deliveryFeeLost, 0);
+            const exp = Math.max(t.expenses, 0);
+            const total = income + fees + exp;
+
+            const pct = (v) => total > 0 ? `${((v / total) * 100).toFixed(1)}%` : '0%';
+            document.getElementById('barSales').style.width = pct(income);
+            document.getElementById('barFee').style.width = pct(fees);
+            document.getElementById('barExp').style.width = pct(exp);
+
+            const profitCard = document.getElementById('profitCard');
+            if (profitCard) {
+                profitCard.classList.remove('ok', 'warn', 'bad');
+                if (t.profit < 0) profitCard.classList.add('bad');
+                else if (t.profit === 0) profitCard.classList.add('warn');
+                else profitCard.classList.add('ok');
+            }
+        }
+
+        function renderAll() {
+            const t = calcTotals();
+            document.getElementById('salesTotal').textContent = `${t.sales.toFixed(2)} ر.س`;
+            document.getElementById('expenseTotal').textContent = `${t.expenses.toFixed(2)} ر.س`;
+            document.getElementById('deliveryNet').textContent = `${t.deliveryNet.toFixed(2)} ر.س`;
+            document.getElementById('netProfit').textContent = `${t.profit.toFixed(2)} ر.س`;
+            renderDistributionBar(t);
+
+            const logEl = document.getElementById('txLog');
+            logEl.textContent = '';
+            if (!items.length) {
+                logEl.textContent = 'لا توجد حركات مسجلة اليوم.';
+            } else {
+                items.forEach((item, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'tx-item';
+
+                    const text = document.createElement('span');
+                    text.textContent = `• ${item.summary}`;
+
+                    const del = document.createElement('button');
+                    del.type = 'button';
+                    del.className = 'tx-del';
+                    del.textContent = 'حذف';
+                    del.onclick = () => deleteTx(index);
+
+                    row.appendChild(text);
+                    row.appendChild(del);
+                    logEl.appendChild(row);
+                });
+            }
+
+            document.getElementById('undoBtn').style.display = lastDeleted ? 'inline-block' : 'none';
+            writeJSON(STORAGE_ITEMS, items);
+        }
+
+        function scheduleAutoAI() {
+            if (!autoAiEnabled) return;
+            clearTimeout(autoAiTimer);
+            document.getElementById('syncStatus').textContent = '⏳ بانتظار اكتمال الإدخال...';
+            autoAiTimer = setTimeout(() => {
+                generateAISummary(false);
+            }, 3000);
+        }
+
+        function toggleAutoAI() {
+            autoAiEnabled = document.getElementById('autoAiToggle').checked;
+            document.getElementById('syncStatus').textContent = autoAiEnabled ? '⚡ وضع آلي مفعّل' : '⏸️ وضع يدوي';
+            showToast(autoAiEnabled ? 'تم تفعيل التحديث التلقائي' : 'تم إيقاف التحديث التلقائي');
+        }
+
+        function addTx() {
+            const type = document.getElementById('txType').value;
+            const amount = parseFloat(document.getElementById('txAmount').value);
+            const feeRaw = parseFloat(document.getElementById('txFee').value);
+            const fee = Number.isFinite(feeRaw) ? Math.min(Math.max(feeRaw, 0), 100) : 0;
+            const note = document.getElementById('txNote').value.replace(/[<>]/g, '').trim().slice(0, 80) || 'حركة';
+
+            if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) {
+                showToast('أدخل مبلغاً صحيحاً أكبر من صفر');
+                return;
+            }
+
+            let net = amount, feeLost = 0, summary = '';
+            if (type === 'sale') {
+                summary = `وارد: +${amount.toFixed(2)} ر.س (${note})`;
+            } else if (type === 'delivery') {
+                feeLost = amount * (fee / 100);
+                net = amount - feeLost;
+                summary = `توصيل: صافي +${net.toFixed(2)} ر.س بعد خصم ${fee}% (${note})`;
+            } else if (type === 'expense') {
+                summary = `مصروف: -${amount.toFixed(2)} ر.س (${note})`;
+            } else {
+                return;
+            }
+
+            items.unshift({ type, net, feeLost, summary });
+            lastDeleted = null;
+            renderAll();
+            pushFeed(summary);
+            showToast('تمت إضافة الحركة وتحديث الصافي');
+
+            document.getElementById('txAmount').value = '';
+            document.getElementById('txNote').value = '';
+            scheduleAutoAI();
+        }
+
+        function deleteTx(index) {
+            if (index < 0 || index >= items.length) return;
+            const [removed] = items.splice(index, 1);
+            lastDeleted = { item: removed, index };
+            renderAll();
+            pushFeed(`تم حذف حركة: ${removed.summary}`);
+            showToast('تم حذف الحركة (يمكنك التراجع)');
+            scheduleAutoAI();
+        }
+
+        function undoDelete() {
+            if (!lastDeleted) return;
+            const safeIndex = Math.min(Math.max(lastDeleted.index, 0), items.length);
+            items.splice(safeIndex, 0, lastDeleted.item);
+            lastDeleted = null;
+            renderAll();
+            pushFeed('تم التراجع عن آخر حذف.');
+            showToast('تم استرجاع الحركة');
+            scheduleAutoAI();
+        }
+
+        function resetToday() {
+            if (!confirm('هل أنت متأكد من تصفير جميع حركات اليوم؟')) return;
+            items = [];
+            lastDeleted = null;
+            lastAnalyzedFingerprint = '';
+            renderAll();
+            pushFeed('تم تصفير سجل اليوم.');
+            showToast('تم تصفير سجل اليوم');
+            document.getElementById('aiOutput').textContent = 'تم تصفير سجل اليوم.';
+        }
+
+        function loadDemoScenario() {
+            items = [
+                { type: 'sale', net: 2450, feeLost: 0, summary: 'وارد: +2450.00 ر.س (مبيعات كاش وشبكة)' },
+                { type: 'delivery', net: 960, feeLost: 240, summary: 'توصيل: صافي +960.00 ر.س بعد خصم 20% (تطبيقات التوصيل)' },
+                { type: 'expense', net: 820, feeLost: 0, summary: 'مصروف: -820.00 ر.س (مورد بيبسي ودبات ولحوم)' }
+            ];
+            lastDeleted = null;
+            renderAll();
+            pushFeed('تم تحميل سيناريو يوم كامل للعرض.');
+            showToast('تم تحميل سيناريو يوم كامل');
+            generateAISummary(true);
+        }
+
+        function buildLocalSummary() {
+            const t = calcTotals();
+            const totalIn = t.sales + t.deliveryNet;
+            const expenseRatio = totalIn > 0 ? (t.expenses / totalIn) * 100 : 0;
+
+            let alertMsg = '✅ الوضع المالي طبيعي ومستقر اليوم.';
+            if (totalIn === 0 && t.expenses > 0) {
+                alertMsg = '⚠️ تنبيه: توجد مصروفات مسجلة بدون مبيعات حتى الآن!';
+            } else if (expenseRatio > 60) {
+                alertMsg = `⚠️ تنبيه: المصروفات تمثل ${expenseRatio.toFixed(1)}% من الدخل (راجع فواتير الموردين).`;
+            } else if (t.profit < 0) {
+                alertMsg = '🚨 تحذير: الصافي سالب اليوم، راجع المبيعات والعمولات.';
+            }
+
+            const owner = readJSON(STORAGE_OWNER, null);
+            const target = owner && owner.phone ? owner.phone : 'لم يُسجل رقم بعد';
+
+            return (
+`ملخص يوم عكرمة (جاهز للإرسال إلى: ${target})
+----------------------------------------
+• كم جاء (إجمالي الدخل): ${totalIn.toFixed(2)} ر.س
+• كم راح في التوصيل (العمولات): ${t.deliveryFeeLost.toFixed(2)} ر.س
+• كم انصرف (موردين ومصاريف): ${t.expenses.toFixed(2)} ر.س
+• الصافي التقديري: ${t.profit.toFixed(2)} ر.س
+• عدد الحركات: ${items.length}
+
+${alertMsg}`
+            );
+        }
+
+        async function generateAISummary(force = false) {
+            const t = calcTotals();
+            const fp = fingerprintTotals(t);
+            const btn = document.getElementById('aiBtn');
+            const out = document.getElementById('aiOutput');
+            const status = document.getElementById('syncStatus');
+
+            if (!force && fp === lastAnalyzedFingerprint) {
+                status.textContent = '✓ محدّث (بدون تكرار)';
+                return;
+            }
+
+            if (!AI_ENDPOINT) {
+                const localText = buildLocalSummary();
+                out.textContent = localText;
+                lastAnalyzedFingerprint = fp;
+                writeJSON(STORAGE_LAST_AI, { fp, text: localText });
+                status.textContent = '✓ تحليل محلي';
+                return;
+            }
+
+            btn.disabled = true;
+            status.textContent = '🔄 جاري التحليل...';
+
+            try {
+                const res = await fetch(AI_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        branch: 'EKRIMAH',
+                        totals: t,
+                        count: items.length
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+
+                const finalText = (data.summary || buildLocalSummary()) + '\n\n' + buildLocalSummary();
+                out.textContent = finalText;
+                lastAnalyzedFingerprint = fp;
+                writeJSON(STORAGE_LAST_AI, { fp, text: finalText });
+                status.textContent = '✓ متزامن مع Gemini';
+                pushFeed('تم تحديث الملخص الذكي تلقائياً.');
+                showToast('تم تحديث الملخص الذكي');
+            } catch {
+                const fallbackText = buildLocalSummary();
+                out.textContent = fallbackText;
+                lastAnalyzedFingerprint = fp;
+                writeJSON(STORAGE_LAST_AI, { fp, text: fallbackText });
+                status.textContent = '⚡ تحليل محلي احتياطي';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function copyAISummary() {
+            const text = document.getElementById('aiOutput').textContent.trim();
+            const btn = document.getElementById('copyAiBtn');
+            if (!text) return;
+            try {
+                await navigator.clipboard.writeText(text);
+                btn.textContent = '✅ تم النسخ';
+                showToast('تم نسخ الملخص للواتساب');
+                setTimeout(() => { btn.textContent = '📋 نسخ الملخص'; }, 1800);
+            } catch {
+                btn.textContent = 'تعذر النسخ';
+                setTimeout(() => { btn.textContent = '📋 نسخ الملخص'; }, 1800);
+            }
+        }
+
+        const savedOwner = readJSON(STORAGE_OWNER, null);
+        if (savedOwner) {
+            document.getElementById('ownerPhone').value = savedOwner.phone || '';
+            document.getElementById('ownerEmail').value = savedOwner.email || '';
+            document.getElementById('ownerStatus').textContent =
+                `محفوظ مسبقاً: ${savedOwner.phone || 'بدون جوال'} | ${savedOwner.email || 'بدون بريد'}`;
+        }
+
+        const savedAi = readJSON(STORAGE_LAST_AI, null);
+        if (savedAi && savedAi.text) {
+            document.getElementById('aiOutput').textContent = savedAi.text;
+            lastAnalyzedFingerprint = savedAi.fp || '';
+        }
+
+        renderAll();
+        renderFeed();
+    </script>
+</body>
+</html>
+
